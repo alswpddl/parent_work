@@ -5,6 +5,7 @@ import pytest
 
 from app.core.errors import ValidationFailed
 from app.core.timeutil import now
+from app.schemas.settings import SettingsPatch
 from app.modules.q2_web_order.extras import CancelIn
 from tests.test_web_order import _body, _svc
 
@@ -33,3 +34,31 @@ def test_received_and_auto(full_ctx):
     assert full_ctx.orders.get(c.order_id, fresh=True).delivered_at is None
     # 관리자 되돌리기
     assert full_ctx.orders.mark_delivered(b.order_id, False).delivered_at is None
+
+
+def test_unpaid_auto_cancel(full_ctx):
+    s = _svc(full_ctx)
+    old = s.place(_body(client_token="u1"))
+    fresh = s.place(_body(client_token="u2"))
+    paid = s.place(_body(client_token="u3"))
+    full_ctx.orders.set_paid(paid.order_id, True)
+    for oid in (old.order_id, paid.order_id):
+        full_ctx.orders_repo.update_many([((oid, 1), {"created_at": now() - timedelta(days=4)})])
+    full_ctx.settings.save(SettingsPatch(unpaid_cancel_days=0))
+    assert "skipped" in full_ctx.jobs.run("unpaid_cancel", full_ctx)
+    full_ctx.settings.save(SettingsPatch(unpaid_cancel_days=3))
+    r = full_ctx.jobs.run("unpaid_cancel", full_ctx)
+    assert r["cancelled"] == [old.order_id]
+    assert full_ctx.orders.get(old.order_id, fresh=True).status == "취소"
+    assert full_ctx.orders.get(fresh.order_id, fresh=True).status == "접수"
+    assert full_ctx.orders.get(paid.order_id, fresh=True).status == "접수"
+    assert s.info().unpaid_cancel_days == 3
+
+
+def test_parcel_carrier_first(full_ctx):
+    from app.modules.q3_tracking.service import carrier_list
+
+    assert carrier_list(full_ctx.settings.load().parcel_carrier)[0] == "CJ대한통운"
+    full_ctx.settings.save(SettingsPatch(parcel_carrier="경동택배"))
+    out = carrier_list(full_ctx.settings.load().parcel_carrier)
+    assert out[0] == "경동택배" and out.count("경동택배") == 1

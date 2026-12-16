@@ -5,14 +5,14 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile
 from ...api.deps import get_ctx, require_admin
 from ...context import AppContext
 from ...schemas.order import OrderOut
-from .service import CARRIERS, TrackingConfirmIn, TrackingIn, TrackingPreview, TrackingResult, TruckIn
+from .service import carrier_list, TrackingConfirmIn, TrackingIn, TrackingPreview, TrackingResult, TruckIn
 
 router = APIRouter(prefix="/api", tags=["tracking"], dependencies=[Depends(require_admin)])
 
 
 @router.get("/tracking/carriers", response_model=list[str])
-def carriers() -> list[str]:
-    return CARRIERS
+def carriers(ctx: AppContext = Depends(get_ctx)) -> list[str]:
+    return carrier_list(ctx.settings.load().parcel_carrier)
 
 
 @router.post("/tracking/import", response_model=TrackingPreview)

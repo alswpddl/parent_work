@@ -101,6 +101,7 @@ class ShopInfo(BaseModel):
     contact_hours: str = ""
     show_prices: bool
     bank_account: str
+    unpaid_cancel_days: int = 0  # 이 날짜 안에 입금 안 되면 자동 취소 (0 = 안 함)
     min_due_date: date
     closed_weekdays: list[int]  # 0=월 … 6=일. 받는 날로 못 고르는 요일
     closed_days_text: str  # "일" / "토, 일"
@@ -347,6 +348,7 @@ class WebOrderService(ShopExtrasMixin):
             contact_hours=st.contact_hours,
             show_prices=st.shop_show_prices,
             bank_account=st.bank_account,
+            unpaid_cancel_days=st.unpaid_cancel_days,
             pay_client_key=self.ctx.config.toss_client_key if self.ctx.config.toss_enabled else "",
             pay_test_mode=self.ctx.config.toss_enabled and self.ctx.config.toss_test_mode,
             kakao_login=self.kakao_login_enabled,

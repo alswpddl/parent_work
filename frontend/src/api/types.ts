@@ -55,6 +55,8 @@ export interface AppSettings {
   company_biz_item: string;
   mail_order_no: string;
   auto_delivered_days: number;
+  unpaid_cancel_days: number;
+  parcel_carrier: string;
   privacy_officer: string;
   refund_policy: string;
   bank_account: string;
@@ -501,6 +503,7 @@ export interface ShopInfo {
   contact_hours: string;
   show_prices: boolean;
   bank_account: string;
+  unpaid_cancel_days?: number; // 이 날짜 안에 입금 안 되면 자동 취소 (0 = 안 함)
   min_due_date: string;
   closed_weekdays: number[];
   closed_days_text: string;

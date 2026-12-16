@@ -20,6 +20,12 @@ from ...schemas.order import OrderOut
 
 CARRIERS = ["CJ대한통운", "로젠택배", "한진택배", "롯데택배", "우체국택배", "경동택배", "대신택배", "기타"]
 
+
+def carrier_list(mine: str = "") -> list[str]:
+    """설정의 '쓰는 택배사'를 맨 앞에 (송장 등록 화면에서 처음 골라져 있게)"""
+    mine = (mine or "").strip()
+    return [mine, *[c for c in CARRIERS if c != mine]] if mine else list(CARRIERS)
+
 HINTS = {
     "tracking": ["운송장번호", "송장번호", "운송장", "운송장 번호", "송장 번호", "등기번호"],
     "name": ["받는분", "받는분성명", "수하인명", "수하인", "수취인", "수취인명", "수령인", "받는 분"],

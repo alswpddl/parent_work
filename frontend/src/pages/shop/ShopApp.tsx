@@ -744,7 +744,7 @@ function Done() {
         </div>
       )}
       <div className="mb-4">
-        <PayGuide amount={r.estimated_total} account={r.bank_account} note={r.shipping_note || undefined} />
+        <PayGuide amount={r.estimated_total} account={r.bank_account} note={r.shipping_note || undefined} deadlineDays={s.info?.unpaid_cancel_days} />
       </div>
 
       <div className="grid grid-cols-2 gap-2">

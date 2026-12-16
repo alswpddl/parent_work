@@ -483,6 +483,18 @@ class OrderService:
         self.logs.write("도착" if delivered else "도착 취소", order_id, out.customer_name, actor=actor)
         return out
 
+    def cancel_unpaid(self, days: int) -> dict:
+        """웹 주문서로 들어와 계좌입금을 기다리는 주문 중, 접수하고 days 일이 지나도 입금 확인이 안 된 것을 취소"""
+        if days <= 0:
+            return {"skipped": "미입금 자동 취소 꺼짐"}
+        cutoff = now() - timedelta(days=days)
+        done = []
+        for o in self.query(statuses=["접수"]):
+            if o.source == "웹주문서" and not o.paid_at and not o.pay_key and o.created_at and o.created_at <= cutoff:
+                self.cancel(o.order_id, actor="자동(미입금)")
+                done.append(o.order_id)
+        return {"cancelled": done}
+
     def auto_deliver(self, days: int) -> dict:
         """출고하고 days 일이 지났는데 아무도 '받았어요'를 안 누른 주문 → 도착으로"""
         if days <= 0:

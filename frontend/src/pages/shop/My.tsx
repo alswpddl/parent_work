@@ -386,7 +386,7 @@ function Orders() {
                     <Button block size="lg" icon={<CreditCard className="h-5 w-5" />}>카드·간편결제로 {won(o.total)} 결제하기</Button>
                   </Link>
                 )}
-                <PayGuide amount={o.total} account={s.info?.bank_account ?? ""} />
+                <PayGuide amount={o.total} account={s.info?.bank_account ?? ""} deadlineDays={s.info?.unpaid_cancel_days} />
               </div>
             )}
             {o.reviewable.length > 0 && (
