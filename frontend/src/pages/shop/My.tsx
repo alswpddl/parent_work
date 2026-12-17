@@ -360,7 +360,7 @@ function Orders() {
               <PayStatus paid={o.paid} status={o.status} />
             </div>
             <div className="mt-0.5 text-sm text-stone-500">
-              주문 {o.created_at} · 받는 날 {o.due_date} · {o.order_id}
+              주문 {o.created_at} · {o.order_id}
             </div>
             {o.status !== "취소" && <div className="mt-3"><StatusSteps status={o.status} paid={o.paid} delivered={o.delivered} /></div>}
             <ul className="mt-3 space-y-0.5">
@@ -386,7 +386,7 @@ function Orders() {
                     <Button block size="lg" icon={<CreditCard className="h-5 w-5" />}>카드·간편결제로 {won(o.total)} 결제하기</Button>
                   </Link>
                 )}
-                <PayGuide amount={o.total} account={s.info?.bank_account ?? ""} />
+                <PayGuide amount={o.total} account={s.info?.bank_account ?? ""} deadlineDays={s.info?.unpaid_cancel_days} />
               </div>
             )}
             {o.reviewable.length > 0 && (

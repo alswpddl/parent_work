@@ -119,6 +119,8 @@ function BasicTab() {
           {number("pallet_kg", "파레트 1개당 무게 (kg)")}
           {number("daily_capacity_kg", "하루 최대 작업량 (kg)", "오늘의 할당량이 이보다 많으면 알려줘요. 0 이면 끔")}
           {number("auto_delivered_days", "자동 도착 처리 (출고 후 며칠)", "손님이 '잘 받았어요'를 안 눌러도 이 날짜가 지나면 '도착'으로. 0 이면 끔")}
+          {number("unpaid_cancel_days", "미입금 자동 취소 (주문 후 며칠)", "웹 주문 후 이 날짜가 지나도 입금이 안 되면 자동으로 취소해요. 손님 입금 안내에도 보여요. 0 이면 끔")}
+          {text("parcel_carrier", "쓰는 택배사", "송장 등록할 때 처음 골라져 있어요 (예: 경동택배)")}
         </div>
       </Card>
       <Card title="우리 공장 (상차지·보내는 분·명세서 공급자)">

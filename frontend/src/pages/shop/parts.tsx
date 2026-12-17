@@ -163,7 +163,7 @@ export function PayStatus({ paid, status, className }: { paid: boolean; status: 
 }
 
 /** 입금 안 된 주문에 보여 주는 '이렇게 입금해 주세요' 상자 */
-export function PayGuide({ amount, account, note }: { amount: number | null; account: string; note?: string }) {
+export function PayGuide({ amount, account, note, deadlineDays }: { amount: number | null; account: string; note?: string; deadlineDays?: number }) {
   return (
     <div className="rounded-lg border border-red-200 bg-red-50 p-3">
       <div className="font-bold text-red-700">입금해 주시면 바로 준비해요</div>
@@ -183,6 +183,9 @@ export function PayGuide({ amount, account, note }: { amount: number | null; acc
         </div>
       )}
       <p className="mt-2 break-keep text-sm text-stone-600">입금자명은 주문하신 분 성함으로 해 주세요.</p>
+      {!!deadlineDays && deadlineDays > 0 && (
+        <p className="mt-1 break-keep text-sm font-semibold text-red-700">주문하고 {deadlineDays}일 안에 입금이 안 되면 주문이 자동으로 취소돼요.</p>
+      )}
     </div>
   );
 }
@@ -391,7 +394,7 @@ export function perKg(price: number | null, spec: string): number | null {
   return Math.round(price / kg / 10) * 10;
 }
 
-/** 오늘 주문하면 가장 빨리 받는 날 — 준비일과 쉬는 요일을 건너뛰어요 */
+/** 오늘 주문하면 보내는 날 — 준비일과 쉬는 요일을 건너뛰어요 */
 export function arriveDate(info: ShopInfo, leadDays: number): Date {
   const d = new Date();
   d.setDate(d.getDate() + (Number.isFinite(leadDays) ? leadDays : 1));

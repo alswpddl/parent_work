@@ -158,6 +158,10 @@ def build_context(
         "auto_delivered", lambda c: c.orders.auto_deliver(c.settings.load().auto_delivered_days),
         cron="50 6 * * *", description="출고 며칠 지난 주문을 도착으로", module="core",
     )
+    ctx.jobs.register(
+        "unpaid_cancel", lambda c: c.orders.cancel_unpaid(c.settings.load().unpaid_cancel_days),
+        cron="55 6 * * *", description="입금 기한이 지난 웹 주문 자동 취소", module="core",
+    )
     return ctx
 
 

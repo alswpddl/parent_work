@@ -6,9 +6,9 @@ import { errorMessage } from "../../api/client";
 import { shopMyOrders, shopPlaceOrderAs } from "../../api/endpoints";
 import type { ShopInfo, ShopProduct } from "../../api/types";
 import { Alert, Button, Field, Input, Modal, Segmented, Stepper, Textarea, cx } from "../../components/ui";
-import { dateKo, won } from "../../lib/format";
+import { won } from "../../lib/format";
 import { AddressField, Price, ProductArt, Row, SectionTitle, joinAddress, type Address } from "./parts";
-import { LAST_KEY, MOBILE_RE, WEEK, digits, formatPhone, itemPath, minDueFor, newToken, store, useShop, weekdayOf } from "./store";
+import { LAST_KEY, MOBILE_RE, digits, formatPhone, itemPath, newToken, store, useShop } from "./store";
 import { SHOP_HOME, SP } from "../../lib/host";
 
 const ME_KEY = "shop.me"; // 비회원이 '기억하기'를 고르면 받는 분 정보 저장
@@ -64,8 +64,6 @@ export default function Cart() {
     () => Object.entries(s.cart).filter(([sku, q]) => q > 0 && s.bySku[sku]).map(([sku, q]) => ({ p: s.bySku[sku] as ShopProduct, qty: q })),
     [s.cart, s.bySku],
   );
-  const minDue = minDueFor(shop, picked.map((x) => x.p));
-  const slow = picked.filter((x) => (x.p.lead_days ?? 1) > 1);
   const count = picked.reduce((a, x) => a + x.qty, 0);
   const subtotal = shop.show_prices && picked.every((x) => x.p.price !== null) ? picked.reduce((a, x) => a + x.qty * (x.p.price ?? 0), 0) : null;
   const ship = estimateShipping(shop, subtotal, picked.reduce((a, x) => a + x.qty * x.p.unit_kg, 0));
@@ -80,7 +78,6 @@ export default function Cart() {
     return store.get<Guest>(ME_KEY, { name: "", company: "", phone: "", address: { base: "", detail: "", zipcode: "" } });
   });
   const [remember, setRemember] = useState(true);
-  const [due, setDue] = useState("");
   const [note, setNote] = useState("");
   const [receipt, setReceipt] = useState<{ type: "" | "현금영수증" | "세금계산서"; id: string; email: string }>({ type: "", id: "", email: "" });
   // 로그인 손님: 지난 주문의 배송지를 골라 쓸 수 있게 (선물·가게·집)
@@ -105,14 +102,13 @@ export default function Cart() {
   const [agree, setAgree] = useState(!!member);
   const [showPolicy, setShowPolicy] = useState(false);
   const [website, setWebsite] = useState(""); // 숨김 칸 (봇용)
-  const [errors, setErrors] = useState<Partial<Record<"items" | "name" | "phone" | "address" | "due" | "agree" | "receipt", string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<"items" | "name" | "phone" | "address" | "agree" | "receipt", string>>>({});
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sendError, setSendError] = useState("");
   const tokenRef = useRef(newToken());
   const set = (p: Partial<Guest>) => setWho((w) => ({ ...w, ...p }));
   const address = joinAddress(who.address);
-  const dueClosed = !!due && shop.closed_weekdays.includes(weekdayOf(due));
 
   const check = (): boolean => {
     const e: typeof errors = {};
@@ -120,14 +116,12 @@ export default function Cart() {
     if (!who.name.trim()) e.name = "받는 분 성함을 적어 주세요.";
     if (!MOBILE_RE.test(digits(who.phone))) e.phone = "휴대폰 번호를 확인해 주세요. 예) 010-1234-5678";
     if (address.length < 5) e.address = "받는 주소를 적어 주세요.";
-    if (due && due < minDue) e.due = `담으신 품목은 ${dateKo(minDue)}부터 받을 수 있어요.`;
-    else if (dueClosed) e.due = `${WEEK[weekdayOf(due)]}요일은 택배가 쉬어요. 다른 날을 골라 주세요.`;
     if (!agree) e.agree = "개인정보 수집·이용에 동의해 주세요.";
     if (receipt.type === "현금영수증" && ![10, 11].includes(digits(receipt.id).length)) e.receipt = "현금영수증 받을 휴대폰 번호를 넣어 주세요.";
     if (receipt.type === "세금계산서" && (digits(receipt.id).length !== 10 || !receipt.email.includes("@")))
       e.receipt = "사업자등록번호 10자리와 이메일을 넣어 주세요.";
     setErrors(e);
-    const first = (["items", "name", "phone", "address", "due", "receipt", "agree"] as const).find((k) => e[k]);
+    const first = (["items", "name", "phone", "address", "receipt", "agree"] as const).find((k) => e[k]);
     if (first) document.getElementById(`f-${first}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
     return !first;
   };
@@ -143,7 +137,7 @@ export default function Cart() {
           phone: formatPhone(who.phone),
           address,
           zipcode: who.address.zipcode.trim(),
-          due_date: due || null,
+          due_date: null, // 보내는 날은 공장이 정함 (주문 다음 날, 쉬는 요일 제외)
           note: note.trim(),
           items: picked.map((x) => ({ sku: x.p.sku, qty: x.qty })),
           agree_privacy: agree,
@@ -266,21 +260,7 @@ export default function Cart() {
         <AddressField value={who.address} onChange={(a) => set({ address: a })} error={errors.address} />
       </div>
 
-      <SectionTitle>받는 날·요청사항</SectionTitle>
-      <div id="f-due">
-        <Field
-          label="받고 싶은 날"
-          hint={
-            errors.due || dueClosed ? (
-              <span className="text-red-700">{errors.due || `${WEEK[weekdayOf(due)]}요일은 택배가 쉬어요. 다른 날을 골라 주세요.`}</span>
-            ) : (
-              `${dateKo(minDue)}부터 고를 수 있어요${slow.length ? ` (${slow.map((x) => `${x.p.name} ${x.p.spec}`.trim()).join(", ")}은 준비에 ${Math.max(...slow.map((x) => x.p.lead_days))}일 걸려요)` : ""}${shop.closed_days_text ? ` (${shop.closed_days_text}요일 제외)` : ""}. 비워 두면 가장 빠른 날로 보내 드려요.`
-            )
-          }
-        >
-          <Input type="date" min={minDue} value={due} onChange={(e) => { setDue(e.target.value); setErrors((x) => ({ ...x, due: undefined })); }} />
-        </Field>
-      </div>
+      <SectionTitle>요청사항</SectionTitle>
       <Field label="요청사항">
         <Textarea rows={2} className="min-h-[84px]" value={note} maxLength={300} placeholder="예) 문 앞에 두세요 / 오전에 받고 싶어요" onChange={(e) => setNote(e.target.value)} />
       </Field>
@@ -405,7 +385,6 @@ export default function Cart() {
           <Row k="받는 분" v={`${who.name}${who.company ? ` (${who.company})` : ""}`} />
           <Row k="휴대폰" v={formatPhone(who.phone)} />
           <Row k="주소" v={`${address}${who.address.zipcode ? ` [${who.address.zipcode}]` : ""}`} />
-          <Row k="받는 날" v={due ? dateKo(due) : "가장 빠른 날"} />
           {note.trim() && <Row k="요청사항" v={note.trim()} />}
         </dl>
         {subtotal !== null && <p className="mt-3 text-sm text-stone-500">{total !== null ? "입금 확인 후 보내 드려요." : `${ship.note}. 최종 금액은 문자로 알려 드려요.`}</p>}
