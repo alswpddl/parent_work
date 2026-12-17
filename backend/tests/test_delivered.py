@@ -62,3 +62,12 @@ def test_parcel_carrier_first(full_ctx):
     full_ctx.settings.save(SettingsPatch(parcel_carrier="경동택배"))
     out = carrier_list(full_ctx.settings.load().parcel_carrier)
     assert out[0] == "경동택배" and out.count("경동택배") == 1
+
+
+def test_web_order_gets_ship_date_automatically(full_ctx):
+    s = _svc(full_ctx)
+    body = _body(client_token="sd1")
+    body.due_date = None
+    o = s.place(body)
+    got = full_ctx.orders.get(o.order_id, fresh=True).due_date
+    assert got == s._min_due(full_ctx.settings.load(), [full_ctx.products.map()[i.sku] for i in body.items])

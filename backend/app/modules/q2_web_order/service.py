@@ -527,7 +527,8 @@ class WebOrderService(ShopExtrasMixin):
                     phone=phone,
                     address=body.address,
                     zipcode=body.zipcode,
-                    due_date=body.due_date,
+                    # 손님은 날짜를 고르지 않는다 → 가장 빠른 보내는 날(준비일·쉬는 요일 반영)로 자동
+                    due_date=body.due_date or self._min_due(st, [pmap[i.sku] for i in body.items if i.sku in pmap]),
                     note=self._note_with_receipt(body),
                     items=body.items,
                     source="웹주문서",

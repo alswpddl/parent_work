@@ -394,7 +394,7 @@ export function perKg(price: number | null, spec: string): number | null {
   return Math.round(price / kg / 10) * 10;
 }
 
-/** 오늘 주문하면 가장 빨리 받는 날 — 준비일과 쉬는 요일을 건너뛰어요 */
+/** 오늘 주문하면 보내는 날 — 준비일과 쉬는 요일을 건너뛰어요 */
 export function arriveDate(info: ShopInfo, leadDays: number): Date {
   const d = new Date();
   d.setDate(d.getDate() + (Number.isFinite(leadDays) ? leadDays : 1));

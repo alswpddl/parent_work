@@ -159,7 +159,6 @@ export function PaySuccess() {
       <div className="mb-4 space-y-1 rounded-lg border border-line bg-white p-3 text-[15px]">
         <Row k="주문번호" v={order.order_id} />
         <Row k="결제" v={<PayStatus paid={order.paid} status={order.status} />} />
-        <Row k="받는 날" v={order.due_date} />
       </div>
       <Link to={`${SP}/my`}>
         <Button block size="lg" variant="ghost">주문 내역 보기</Button>

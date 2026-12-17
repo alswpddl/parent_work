@@ -14,7 +14,7 @@ import { shopCancelOrder, shopGuestCode, shopReceived, shopGuestOrders, shopLook
 import type { MyOrder, PublicOrder, ShopInfo, ShopReviewList } from "../../api/types";
 import { useToast } from "../../components/Toast";
 import { Alert, Badge, Button, CopyButton, Field, Input, Stepper, cx } from "../../components/ui";
-import { dateKo, telHref, won } from "../../lib/format";
+import { telHref, won } from "../../lib/format";
 import Cart from "./Cart";
 import { POLICY_TITLE, PolicyBody, type PolicyKind } from "./Policy";
 import My from "./My";
@@ -283,7 +283,7 @@ function Home() {
       <aside className="lg:sticky lg:top-24">
       <dl className="mt-6 divide-y divide-line rounded-lg border border-line bg-white text-[15px] lg:mt-0">
         <InfoRow k="택배비" v={shipLine(info).replace(/^택배비 /, "")} />
-        <InfoRow k="받는 날" v={`${dateKo(info.min_due_date)}부터${new Set(info.products.map((p) => p.lead_days)).size > 1 ? " (품목마다 달라요)" : ""}`} sub={info.closed_days_text ? `${info.closed_days_text}요일은 택배가 쉬어요` : ""} />
+        <InfoRow k="보내는 날" v="오늘 주문하시면 다음 날 보내 드려요" sub={info.closed_days_text ? `${info.closed_days_text}요일은 택배가 쉬어요` : ""} />
         <InfoRow k="결제" v={info.pay_client_key ? "카드·간편결제 또는 계좌 입금" : "계좌 입금 (주문 후 안내)"} />
         <InfoRow
           k="문의"
@@ -375,7 +375,7 @@ function ProductCard({ g }: { g: ProductGroup }) {
         <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-sm">
           <span className="flex min-w-0 items-center gap-1.5 font-semibold text-parcel">
             <Truck className="h-4 w-4 shrink-0" />
-            <span className="truncate">{arriveText(info, lead)} 받을 수 있어요</span>
+            <span className="truncate">{arriveText(info, lead)} 보내 드려요</span>
           </span>
           <ChevronRight className="h-5 w-5 shrink-0 text-stone-400" />
         </div>
@@ -576,7 +576,7 @@ function Item({ name }: { name: string }) {
         <div className="mt-4 rounded-lg border border-line bg-white px-4 py-3 text-[15px]">
           <div className="flex items-center gap-2 font-bold text-parcel">
             <Truck className="h-5 w-5 shrink-0" />
-            오늘 주문하면 {arriveText(info, lead)} 받을 수 있어요
+            오늘 주문하시면 {arriveText(info, lead)} 보내 드려요
           </div>
           <div className="mt-1 pl-7 text-stone-600">{shipLine(info)}</div>
         </div>
@@ -600,7 +600,7 @@ function Item({ name }: { name: string }) {
                     {v.sold_out && <Badge tone="red">품절</Badge>}
                   </div>
                   {k !== null && !v.sold_out && <div className="text-xs text-stone-500">1kg당 {won(k)}</div>}
-                  {!v.sold_out && (v.lead_days ?? 1) > lead && <div className="text-sm text-stone-500">{arriveText(info, v.lead_days)}부터 받아요</div>}
+                  {!v.sold_out && (v.lead_days ?? 1) > lead && <div className="text-sm text-stone-500">{arriveText(info, v.lead_days)}부터 보내요</div>}
                   {inCart > 0 && <div className="text-sm text-brand">장바구니에 {inCart}{v.unit} 있어요</div>}
                 </div>
                 {v.price !== null ? <Price value={v.price} className="text-lg" /> : <span className="text-sm text-stone-500">가격 문의</span>}
@@ -665,7 +665,7 @@ function Item({ name }: { name: string }) {
         <h2 className="mb-3 text-lg font-extrabold text-brand-dark">배송·문의</h2>
         <dl className="divide-y divide-line rounded-lg border border-line bg-white text-[15px]">
           <InfoRow k="택배비" v={shipLine(info).replace(/^택배비 /, "")} />
-          <InfoRow k="받는 날" v={`오늘 주문하면 ${arriveText(info, lead)}부터`} sub={info.closed_days_text ? `${info.closed_days_text}요일은 택배가 쉬어요` : ""} />
+          <InfoRow k="보내는 날" v={`오늘 주문하시면 ${arriveText(info, lead)}`} sub={info.closed_days_text ? `${info.closed_days_text}요일은 택배가 쉬어요` : ""} />
           {info.threshold_kg > 0 && <InfoRow k="큰 주문" v={`${info.threshold_kg}kg 넘으면 화물로 보내요`} sub="운임은 확인 후 알려 드려요" />}
           <InfoRow k="교환·반품" v="받으신 상품에 문제가 있으면 전화로 알려 주세요" />
           <InfoRow
@@ -725,7 +725,6 @@ function Done() {
         </div>
         <dl className="space-y-1">
           <Row k="품목" v={r.items} />
-          <Row k="받는 날" v={r.due_date} />
           <Row k="보내는 방법" v={r.ship_method} />
           {r.subtotal !== null && <Row k="상품 금액" v={won(r.subtotal)} />}
           {r.subtotal !== null && <Row k="택배비" v={r.shipping_fee === null ? r.shipping_note : r.shipping_fee === 0 ? "무료" : won(r.shipping_fee)} />}
@@ -947,7 +946,6 @@ function GuestOrderCard({ initial, phone4 }: { initial: PublicOrder; phone4: str
       <div className="mb-4"><StatusSteps status={r.status} paid={r.paid} delivered={r.delivered} /></div>
       <dl className="space-y-1">
         <Row k="품목" v={r.items} />
-        <Row k="받는 날" v={r.due_date === "날짜 미정" ? "정해지면 알려 드려요" : r.due_date} />
         <Row k="보내는 방법" v={r.ship_method} />
         {r.tracking_no && <Row k="송장" v={`${r.carrier} ${r.tracking_no}`} />}
         {r.truck_no && <Row k="화물차" v={r.truck_no} />}
