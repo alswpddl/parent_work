@@ -278,7 +278,7 @@ class OrderService:
             "shipping_fee": body.shipping_fee or None,
         }
 
-        header["order_total"] = order_total(lines_data, header["shipping_fee"])
+        header["order_total"] = order_total(lines_data, body.shipping_fee or None)
         with self._id_lock:
             order_id = next_order_id(self.orders.all_ids(fresh=True), today())
             rows = []
