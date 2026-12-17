@@ -2,8 +2,6 @@
 # Render 무료 서버는 15분 동안 요청이 없으면 잠들어, 첫 화면이 50초 넘게 걸릴 수 있기 때문.
 # (Render Starter 유료로 바꾸면 이 파일은 지워도 된다)
 #
-# 저장소 Settings → Secrets and variables → Actions → Variables 에 API_BASE_URL 을 넣어 주세요.
-# 예: https://factory-ops-api.onrender.com
 name: keep-warm
 
 on:
@@ -15,6 +13,5 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    if: ${{ vars.API_BASE_URL != '' }}
     steps:
-      - run: curl -fsS --max-time 90 "${{ vars.API_BASE_URL }}/api/health" || true
+      - run: curl -fsS --max-time 90 "https://parent-work.onrender.com/api/health" || true

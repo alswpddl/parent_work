@@ -1,8 +1,8 @@
 # 정기 작업 — Render 무료 서버는 잠들기 때문에 서버 안 스케줄러 대신 여기서 깨워서 실행한다.
 #
-# 필요한 설정 (저장소 Settings → Secrets and variables → Actions)
-#   Variables: API_BASE_URL  예) https://factory-ops-api.onrender.com
-#   Secrets:   JOB_SECRET    (Render 환경변수 JOB_SECRET 과 같은 값)
+# 서버 주소는 아래 env.API 에 고정 (Render 서버 주소는 만들 때 정해져 바뀌지 않음)
+# 필요한 설정 (저장소 Settings → Secrets and variables → Actions → Secrets)
+#   JOB_SECRET  (Render 환경변수 JOB_SECRET 과 같은 값). 없으면 실패 대신 '건너뜀' 경고만 남긴다.
 #
 # GitHub cron 은 UTC 기준이고 몇 분 늦게 돌 수 있다. (KST = UTC + 9)
 name: jobs-cron
@@ -24,11 +24,24 @@ on:
         type: choice
         options: [morning_briefing, reorder_scan, stock_check, kakao_token_refresh, monthly_settlement, sheet_backup, auto_delivered, unpaid_cancel]
 
+env:
+  API: https://parent-work.onrender.com
+
 jobs:
   run:
     runs-on: ubuntu-latest
-    if: ${{ vars.API_BASE_URL != '' }}
     steps:
+      - name: 비밀값 확인
+        id: secret
+        env:
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: |
+          if [ -z "$JOB_SECRET" ]; then
+            echo "::warning::JOB_SECRET 이 저장소 Secrets 에 없어 정기 작업을 건너뜁니다."
+            echo "ok=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=yes" >> "$GITHUB_OUTPUT"
+          fi
       - name: 작업 고르기
         id: pick
         run: |
@@ -43,9 +56,13 @@ jobs:
             *)             echo "job=${{ inputs.job }}" >> "$GITHUB_OUTPUT" ;;
           esac
       - name: 서버 깨우기
-        run: curl -fsS --retry 5 --retry-delay 15 --max-time 90 "${{ vars.API_BASE_URL }}/api/health"
+        if: steps.secret.outputs.ok == 'yes'
+        run: curl -fsS --retry 5 --retry-delay 15 --max-time 90 "$API/api/health"
       - name: 실행 (${{ steps.pick.outputs.job }})
+        if: steps.secret.outputs.ok == 'yes'
+        env:
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
         run: |
           curl -fsS --retry 3 --retry-delay 20 --max-time 180 -X POST \
-            -H "X-Job-Secret: ${{ secrets.JOB_SECRET }}" \
-            "${{ vars.API_BASE_URL }}/api/jobs/${{ steps.pick.outputs.job }}"
+            -H "X-Job-Secret: $JOB_SECRET" \
+            "$API/api/jobs/${{ steps.pick.outputs.job }}"
